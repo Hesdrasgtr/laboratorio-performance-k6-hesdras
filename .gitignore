@@ -3,3 +3,6 @@ node_modules/
 .env.*
 *.log
 .DS_Store
+
+# Novas execuções locais; mantenha as evidências da entrega em reports/.
+reports/runs/

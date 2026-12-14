@@ -1,0 +1,32 @@
+name: Validação técnica
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  logic:
+    name: Verificar lógica e executor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Preparar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verificar sintaxe do executor
+        run: node --check tools/run-k6.mjs
+      - name: Verificar cenários K6 com respostas simuladas
+        run: node --experimental-vm-modules tools/verify-logic.mjs
+      - name: Testar executor automatizado
+        run: node --test tools/run-k6.test.mjs

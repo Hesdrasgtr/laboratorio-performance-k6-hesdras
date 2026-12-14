@@ -1,13 +1,77 @@
-# Laboratório de performance | E-commerce
+# Laboratório de Performance K6 — Hesdras
 
-**Trabalho de conclusão de disciplina de pós-graduação**  
-Aluno: **Hesdras Rodrigues**
+**Trabalho de conclusão de disciplina de pós-graduação · Hesdras Rodrigues**
+
+[![Validação técnica](https://github.com/Hesdrasgtr/laboratorio-performance-k6-hesdras/actions/workflows/validacao.yml/badge.svg)](https://github.com/Hesdrasgtr/laboratorio-performance-k6-hesdras/actions/workflows/validacao.yml)
+
+Projeto de engenharia de qualidade para avaliação da latência e confiabilidade de uma API de e-commerce sob carga, com Grafana k6, JavaScript, dados externos e critérios de desempenho rastreáveis.
+
+| Escopo | Resultado registrado em 13/12/2026 |
+|---|---|
+| 13 conceitos obrigatórios | Implementados e documentados |
+| Modelos de carga | Aberto (throughput) e fechado (VUs) |
+| Violações do SLO | Listagem, pesquisa e criação de pedidos |
+| Entregáveis | 3 dashboards HTML e 1 relatório técnico PDF |
+
+**Navegação:** [Execução rápida](#execução-rápida) · [Estratégia de teste](#estratégia-de-teste) · [Rastreabilidade dos requisitos](#rastreabilidade-dos-13-conceitos-obrigatórios) · [Resultados](#resultados-das-execuções-de-13122026) · [Evidências](#evidências-e-entregáveis) · [Validação automatizada](#validação-automatizada)
 
 ## Objetivo
 
 Avaliar a capacidade de resposta e a confiabilidade da API didática de e-commerce sob dois modelos de carga. O experimento verifica consultas ao catálogo, cadastro, autenticação e finalização de uma compra, além de testes isolados destinados a detectar degradação nos endpoints de consulta.
 
 A implementação dos testes foi elaborada de forma independente para este projeto, com assistência técnica de IA na preparação dos scripts e da documentação. As execuções foram realizadas por Hesdras Rodrigues contra a API oficial. O sistema sob teste é a [API de eCommerce disponibilizada na disciplina](https://github.com/tiagotaq/ecommerce_performance_lab_api), iniciada separadamente. Nenhum código da API é distribuído neste repositório.
+
+## Execução rápida
+
+**Pré-requisitos:** Git, Node.js (recomendado 24 LTS), npm para a API e Grafana k6. As rotinas de teste e os utilitários deste repositório não precisam de `npm install`.
+
+### 1. Baixar o projeto
+
+Em uma pasta de trabalho no Windows:
+
+```powershell
+git clone https://github.com/Hesdrasgtr/laboratorio-performance-k6-hesdras.git
+cd laboratorio-performance-k6-hesdras
+k6 version
+node --version
+```
+
+Se o k6 não estiver instalado, execute `winget install k6 --source winget` e reabra o terminal.
+
+### 2. Iniciar a API oficial em outro terminal
+
+Em uma pasta que não seja a raiz deste projeto, clone a API do professor e inicie o servidor:
+
+```powershell
+git clone https://github.com/tiagotaq/ecommerce_performance_lab_api.git
+cd ecommerce_performance_lab_api
+npm.cmd install
+npm.cmd start
+```
+
+O sufixo `.cmd` permite executar o npm no PowerShell sem alterar a política de execução de scripts. Se já tiver a API clonada, entre na pasta correspondente e use os dois últimos comandos. No Linux/macOS, use `npm install` e `npm start`. Mantenha esse terminal aberto e confirme a resposta em [localhost:3000/status](http://localhost:3000/status).
+
+### 3. Executar os testes em um único comando
+
+No terminal do projeto de testes (PowerShell, CMD ou Bash):
+
+```shell
+node tools/run-k6.mjs all
+```
+
+O executor verifica a presença do k6, consulta a disponibilidade da API local, executa o teste principal e os dois testes isolados, e exporta um HTML por cenário. Cada rodada cria uma pasta exclusiva em `reports/runs/`; os relatórios originais da entrega não são sobrescritos.
+
+Também é possível executar apenas um cenário:
+
+| Comando | Cenário |
+|---|---|
+| `node tools/run-k6.mjs principal` | Leitura de catálogo + compra autenticada |
+| `node tools/run-k6.mjs listagem` | SLO de listagem de produtos |
+| `node tools/run-k6.mjs pesquisa` | SLO de pesquisa de produtos |
+
+As três execuções são sequenciais. Use somente a instância local destinada ao laboratório. Se um teste retornar código diferente de zero, os demais ainda são executados. O executor retorna código 1 quando qualquer execução falha ou seu HTML não é encontrado, mantendo os indicadores reais do teste. Para investigar uma falha, consulte os thresholds e mensagens do terminal.
+
+> Os dashboards automáticos são exportados sem manter a interface web em tempo real aberta. Para acompanhar via navegador durante a carga, use a execução manual descrita abaixo. Novas rodadas são ignoradas pelo Git para preservar o conjunto de evidências já publicado.
 
 ## Estratégia de teste
 
@@ -21,7 +85,24 @@ Os dois cenários principais são simultâneos e usam executores diferentes. No 
 
 ## Arquitetura
 
+```mermaid
+flowchart TD
+    M["Massa de dados JSON"] --> T["Testes K6"]
+    C["Configurações e perfis de carga"] --> T
+    T --> A["Modelo aberto: catálogo"]
+    T --> F["Modelo fechado: jornada de compra"]
+    T --> I["Bônus: endpoints isolados"]
+    A --> H["Cliente HTTP reutilizável"]
+    F --> H
+    I --> H
+    H --> API["API oficial local"]
+    H --> O["Métricas e thresholds"]
+    O --> R["Dashboards HTML e PDF"]
+```
+
 ```text
+.github/workflows/
+  validacao.yml        integração contínua (verificações simuladas)
 config/
   settings.js          URL base, cabeçalhos e SLO
   workloads.js         perfis dos modelos de carga
@@ -35,29 +116,36 @@ lib/
 tests/
   main.js              cenários mistos e setup
   slo.js               avaliação isolada de endpoint
-reports/
-  README.md            orientação para as evidências
 tools/
-  verify-logic.mjs     verificação de lógica com respostas simuladas
+  run-k6.mjs           executor local dos três cenários
+  run-k6.test.mjs      testes do executor com simulações
+  verify-logic.mjs     validação de lógica dos cenários com respostas simuladas
+reports/
+  README.md            índice das evidências
+  principal.html       dashboard dos cenários mistos
+  slo-listagem.html    dashboard de listagem
+  slo-pesquisa.html    dashboard de pesquisa
+  evidencias_k6_hesdras.pdf
+  runs/                novas rodadas locais (não versionadas)
 ```
 
 ## Rastreabilidade dos 13 conceitos obrigatórios
 
-| # | Conceito exigido | Implementação e explicação |
-|---|---|---|
-| 1 | Ramp-up e ramp-down | [config/workloads.js](config/workloads.js): `stages` aumentam, mantêm e reduzem a carga; no fechado a unidade é VU, no aberto, iterações/s. |
-| 2 | Think Time (sleep) | [tests/main.js](tests/main.js), `purchase()`: pausas de 0,8 s após autenticação, 1,2 s após carrinho e 0,5 s no final. Ausente no executor aberto para não distorcer a taxa. |
-| 3 | Checks | `setup()`, `browse()`, `purchase()` e [tests/slo.js](tests/slo.js) validam status, formato de catálogo, presença de token e identificador do pedido. |
-| 4 | Thresholds | `options.thresholds` em ambos os scripts: limites por endpoint para média e falhas, além de sucesso e tempo da jornada, checks e iterações descartadas. |
-| 5 | Dados dinâmicos exclusivos | [lib/identity.js](lib/identity.js): `customerFor()` combina identificador de execução, cenário e iteração global ao montar um e-mail único; o perfil base vem do arquivo externo. |
-| 6 | Reutilização de resposta | `purchase()` extrai o token do login e o repassa ao carrinho e ao pedido na autorização Bearer. Os IDs de produtos obtidos no setup são usados durante a compra. |
-| 7 | Variáveis de ambiente | [config/settings.js](config/settings.js) usa `__ENV.BASE_URL`; [tests/slo.js](tests/slo.js) usa `__ENV.ENDPOINT`; a exportação HTML emprega `K6_WEB_DASHBOARD` e `K6_WEB_DASHBOARD_EXPORT`. |
-| 8 | SharedArray / DDT | `tests/main.js` instancia dois `SharedArray` no contexto de inicialização, lendo os JSONs de clientes e consultas com `open()`. Os registros são selecionados pela iteração e utilizados nas requisições. |
-| 9 | Setup | `setup()` consulta `/status`, obtém produtos reais com estoque e retorna `runId` e IDs antes de iniciar os cenários. |
-| 10 | Métricas customizadas | [lib/observability.js](lib/observability.js): `Trend` mede duração da jornada; `Rate` registra sucesso, 5xx e 4xx; `Counter` conta pedidos confirmados. |
-| 11 | Modelo fechado | `compra_autenticada`, executor `ramping-vus` em `config/workloads.js`: até 4 VUs, iterando após finalizar a jornada e seus think times. |
-| 12 | Modelo aberto | `leitura_catalogo` e `carga_isolada`, executor `ramping-arrival-rate`: iterações agendadas pela taxa, independentes do tempo de resposta. |
-| 13 | Modularização | Perfis, configurações, cliente HTTP, geração de identidade, métricas e dados separados dos scripts. Os clientes HTTP são reutilizados pelos dois testes. |
+| # | Conceito exigido | Localização exata | Aplicação |
+|---|---|---|---|
+| 1 | Ramp-up e ramp-down | [workloads.js](config/workloads.js#L2-L46) | `stages` aumentam, mantêm e reduzem a carga em VUs ou iterações/s. |
+| 2 | Think Time | [main.js](tests/main.js#L78-L97) | Pausas de 0,8 s, 1,2 s e 0,5 s simulam a decisão e revisão do usuário. |
+| 3 | Checks | [main.js](tests/main.js#L34-L88), [slo.js](tests/slo.js#L24-L30) | Verifica status HTTP, itens, token e identificação do pedido. |
+| 4 | Thresholds | [main.js](tests/main.js#L13-L27), [slo.js](tests/slo.js#L12-L22) | Limites de latência e falhas por rota; também sucesso/tempo da jornada e iterações descartadas. No bônus, checks e taxas 4xx/5xx são aferidos separadamente. |
+| 5 | Geração dinâmica de dados exclusivos | [identity.js](lib/identity.js#L5-L16) | Combina o identificador da execução, cenário e iteração global para criar e-mails exclusivos. |
+| 6 | Reaproveitamento de dados de requisições | [main.js](tests/main.js#L71-L84), [api.js](lib/api.js#L5-L14) | Token retornado no login é reutilizado no carrinho e pedido via Bearer; IDs reais vêm do setup. |
+| 7 | Variáveis de ambiente | [settings.js](config/settings.js#L1-L8), [slo.js](tests/slo.js#L6-L9) | `BASE_URL` define a API; `ENDPOINT` seleciona o teste isolado. O executor configura as variáveis do dashboard. |
+| 8 | SharedArray / Data Driven Test | [main.js](tests/main.js#L10-L11), [browse](tests/main.js#L50-L58), [purchase](tests/main.js#L60-L65) | Dois SharedArrays leem [customers.json](data/customers.json) e [queries.json](data/queries.json) via `open()` e fornecem os dados por iteração. |
+| 9 | Setup | [main.js](tests/main.js#L34-L48) | Verifica `/status`, consulta produtos com estoque e repassa runId e IDs aos cenários. |
+| 10 | Métricas customizadas | [observability.js](lib/observability.js#L3-L13) | Trend para duração da jornada, Rates para sucesso e 4xx/5xx, Counter para pedidos confirmados. |
+| 11 | Modelo fechado | [workloads.js](config/workloads.js#L17-L28) | Executor `ramping-vus`: até 4 VUs executam a jornada com pausas. |
+| 12 | Modelo aberto | [workloads.js](config/workloads.js#L3-L16), [workloads.js](config/workloads.js#L31-L46) | Executor `ramping-arrival-rate`: agendamento de iterações por taxa de chegada, independente do tempo de resposta. |
+| 13 | Modularização | [config/](config/), [lib/](lib/), [data/](data/), [tests/](tests/) | Configurações, massa, HTTP, identidade e métricas são módulos separados, reutilizados por imports. |
 
 ## SLO e critérios de avaliação
 
@@ -69,68 +157,47 @@ tools/
 
 Se um limite for violado, o teste pode terminar com código de saída diferente de zero. Isso é um achado, não justificativa para flexibilizar o SLO. A taxa `http_req_failed` inclui falhas HTTP, enquanto as métricas 4xx e 5xx permitem investigar a natureza dos erros.
 
-## Preparação e execução no Windows
+## Execução manual (alternativa)
 
-Pré-requisitos: Git, Node.js/npm para o servidor e Grafana k6. Para instalar o k6, se necessário:
+Com a API oficial ativa, em PowerShell, na raiz deste projeto:
 
-```cmd
-winget install k6 --source winget
-k6 version
-```
+```powershell
+$env:BASE_URL="http://localhost:3000"
+$env:K6_WEB_DASHBOARD="true"
+$env:K6_WEB_DASHBOARD_PORT="5665"
+New-Item -ItemType Directory -Force reports/runs/manual | Out-Null
 
-### Terminal 1 — API oficial
-
-Clone a API do professor em uma pasta separada, fora da pasta deste projeto:
-
-```cmd
-git clone https://github.com/tiagotaq/ecommerce_performance_lab_api.git
-cd ecommerce_performance_lab_api
-npm install
-npm start
-```
-
-Confirme que a API responde em `http://localhost:3000/status`. Se o repositório oficial exigir autenticação ou comandos distintos, siga o README disponibilizado pelo professor. A origem do clone foi confirmada por `git remote -v` e a API foi iniciada localmente com `npm.cmd start`. A execução dos três testes confirmou a compatibilidade das rotas utilizadas; a revisão do código integral da API não foi realizada.
-
-### Terminal 2 — teste principal
-
-Abra o terminal CMD na raiz deste projeto; não há dependências npm dos scripts k6.
-
-```cmd
-set BASE_URL=http://localhost:3000
-set K6_WEB_DASHBOARD=true
-set K6_WEB_DASHBOARD_EXPORT=reports/principal.html
+$env:K6_WEB_DASHBOARD_EXPORT="reports/runs/manual/principal.html"
 k6 run tests/main.js
-```
 
-### Terminal 2 — bônus: listagem
+$env:ENDPOINT="listagem"
+$env:K6_WEB_DASHBOARD_EXPORT="reports/runs/manual/slo-listagem.html"
+k6 run tests/slo.js
 
-```cmd
-set ENDPOINT=listagem
-set K6_WEB_DASHBOARD_EXPORT=reports/slo-listagem.html
+$env:ENDPOINT="pesquisa"
+$env:K6_WEB_DASHBOARD_EXPORT="reports/runs/manual/slo-pesquisa.html"
 k6 run tests/slo.js
 ```
 
-Requisição: `GET /products?page=1&limit=20`.
+Durante uma execução, o dashboard em tempo real pode ser aberto em `http://127.0.0.1:5665`. Feche a janela do dashboard ao final de cada cenário para não manter o processo k6 aberto. Escolha uma nova pasta para rodadas manuais posteriores para não sobrescrever os resultados anteriores.
 
-### Terminal 2 — bônus: pesquisa
+No CMD, use `set BASE_URL=http://localhost:3000`; no Git Bash, `export BASE_URL=http://localhost:3000`. Adote a sintaxe correspondente para as demais variáveis. As requisições isoladas são `GET /products?page=1&limit=20` e `GET /search/products?q=Notebook&page=1&limit=20`.
 
-```cmd
-set ENDPOINT=pesquisa
-set K6_WEB_DASHBOARD_EXPORT=reports/slo-pesquisa.html
-k6 run tests/slo.js
-```
+## Validação automatizada
 
-Requisição: `GET /search/products?q=Notebook&page=1&limit=20`.
+O [workflow de validação técnica](.github/workflows/validacao.yml) foi configurado para executar no GitHub Actions a cada push na branch main, a cada pull request destinado à main e sob acionamento manual. Pode ser consultado na aba [Actions](https://github.com/Hesdrasgtr/laboratorio-performance-k6-hesdras/actions).
 
-No PowerShell utilize `$env:BASE_URL="http://localhost:3000"` e a mesma sintaxe para as demais variáveis; no Git Bash utilize `export NOME=valor`. A API deve permanecer aberta durante todos os testes. Use apenas a instância local destinada ao laboratório. Reinicie a API entre execuções se necessário para restabelecer a massa; preserve os HTMLs e use nomes diferentes para novas rodadas.
+Para executar as mesmas verificações localmente com Node.js:
 
-## Validação local do código (opcional)
-
-A verificação abaixo utiliza respostas simuladas, sem tráfego HTTP real, para conferir a geração de dados, o encadeamento de token, as métricas, os dois modelos de carga, os endpoints e o tratamento de falhas. Ela não substitui a execução com k6 nem serve como evidência de performance.
-
-```cmd
+```shell
+node --check tools/run-k6.mjs
 node --experimental-vm-modules tools/verify-logic.mjs
+node --test tools/run-k6.test.mjs
 ```
+
+A primeira verificação valida a sintaxe do executor. A segunda utiliza respostas simuladas para conferir dados, tokens, métricas, modelos de carga e tratamento de erros. A terceira cobre seleção de cenários, restrição a alvos locais, preservação dos relatórios, continuação após falhas e pré-requisitos.
+
+**O workflow não gera tráfego real:** não instala nem inicia a API, e não executa carga no GitHub Actions. A aprovação dessas verificações não certifica o SLO; as evidências de desempenho são obtidas exclusivamente com k6 e a API oficial em execução local.
 
 ## Resultados das execuções de 13/12/2026
 
@@ -179,5 +246,13 @@ Os arquivos HTML tiveram sua existência e tamanho demonstrados no terminal. Est
 ## Conclusão
 
 A execução do projeto comprovou a aplicação dos dois modelos de carga e o funcionamento do fluxo de cadastro, autenticação e carrinho. Não houve iterações descartadas. Os testes identificaram baixa confiabilidade na criação de pedidos e degradação de latência nas consultas sob maior taxa de chegada. Os limites foram preservados; os thresholds reprovados constituem achados do experimento, não uma execução incompleta. Recomenda-se investigar o processamento de pedidos e a escalabilidade das consultas, repetir os cenários após eventuais melhorias e comparar os novos resultados.
+
+| Prioridade de investigação | Achado | Próxima ação recomendada |
+|---|---|---|
+| Alta | `POST /orders`: 81,69% de falhas com HTTP 503 | Investigar logs e dependências do processamento de pedidos sob carga. |
+| Alta | Pesquisa: média de aproximadamente 1.650 ms | Analisar tempo de processamento da consulta e saturação de recursos. |
+| Média | Listagem: média de 688,86 ms | Investigar custo da paginação e capacidade sob maior throughput. |
+
+As prioridades são recomendações de triagem baseadas nas medições do experimento, não causas-raiz comprovadas.
 
 Referências: [documentação Grafana k6](https://grafana.com/docs/k6/latest/), [executores](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/), [SharedArray](https://grafana.com/docs/k6/latest/javascript-api/k6-data/sharedarray/), [Web dashboard](https://grafana.com/docs/k6/latest/results-output/web-dashboard/).
