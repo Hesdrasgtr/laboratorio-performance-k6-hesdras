@@ -1,0 +1,6 @@
+[
+  { "name": "Cliente Aurora", "alias": "aurora", "password": "Lab-Aurora-2026!" },
+  { "name": "Cliente Horizonte", "alias": "horizonte", "password": "Lab-Horizonte-2026!" },
+  { "name": "Cliente Atlas", "alias": "atlas", "password": "Lab-Atlas-2026!" },
+  { "name": "Cliente Cerrado", "alias": "cerrado", "password": "Lab-Cerrado-2026!" }
+]

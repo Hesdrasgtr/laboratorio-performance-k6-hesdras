@@ -1,0 +1,6 @@
+[
+  { "kind": "listagem", "page": 1, "limit": 20 },
+  { "kind": "pesquisa", "term": "Notebook", "page": 1, "limit": 20 },
+  { "kind": "listagem", "page": 2, "limit": 10 },
+  { "kind": "pesquisa", "term": "Smartphone", "page": 1, "limit": 10 }
+]
