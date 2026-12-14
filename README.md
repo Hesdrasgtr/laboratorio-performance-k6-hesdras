@@ -13,13 +13,73 @@ Projeto de engenharia de qualidade para avaliação da latência e confiabilidad
 | Violações do SLO | Listagem, pesquisa e criação de pedidos |
 | Entregáveis | 3 dashboards HTML e 1 relatório técnico PDF |
 
-**Navegação:** [Execução rápida](#execução-rápida) · [Estratégia de teste](#estratégia-de-teste) · [Rastreabilidade dos requisitos](#rastreabilidade-dos-13-conceitos-obrigatórios) · [Resultados](#resultados-das-execuções-de-13122026) · [Evidências](#evidências-e-entregáveis) · [Validação automatizada](#validação-automatizada)
+**Navegação:** [Desafio da disciplina](#desafio-proposto-pela-disciplina) · [Execução rápida](#execução-rápida) · [Estratégia de teste](#estratégia-de-teste) · [Rastreabilidade dos requisitos](#rastreabilidade-dos-13-conceitos-obrigatórios) · [Resultados](#resultados-das-execuções-de-13122026) · [Evidências](#evidências-e-entregáveis) · [Validação automatizada](#validação-automatizada)
+
+## Contexto acadêmico e apresentação
+
+**Disciplina:** Testes de Performance  
+**Trabalho de conclusão:** Desafio de Testes de Performance com K6  
+**Aluno:** Hesdras Rodrigues
+
+Como analista de testes, busco aplicar os conceitos de engenharia de qualidade tanto à validação funcional quanto à avaliação da confiabilidade e do desempenho das aplicações. Neste trabalho de conclusão de disciplina, meu propósito foi aproximar o aprendizado acadêmico de um cenário real de atuação em QA, utilizando métricas, critérios de aceitação e evidências para identificar problemas e fundamentar recomendações técnicas.
+
+Conduzi a configuração do ambiente local, a execução dos cenários de carga na API oficial, a geração dos dashboards, a organização das evidências e a conferência dos resultados. O trabalho valoriza a rastreabilidade entre os requisitos da disciplina, os scripts de teste e as métricas coletadas, de modo a permitir a reprodução das execuções e a avaliação dos achados.
 
 ## Objetivo
 
-Avaliar a capacidade de resposta e a confiabilidade da API didática de e-commerce sob dois modelos de carga. O experimento verifica consultas ao catálogo, cadastro, autenticação e finalização de uma compra, além de testes isolados destinados a detectar degradação nos endpoints de consulta.
+Avaliar o desempenho, a capacidade de resposta e a confiabilidade de uma API de e-commerce em diferentes condições de carga, por meio do Grafana k6. O projeto combina dois modelos de carga — aberto e fechado — para representar, respectivamente, uma taxa de chegada de requisições e a atividade de usuários virtuais em uma jornada de compra.
 
-A implementação dos testes foi elaborada de forma independente para este projeto, com assistência técnica de IA na preparação dos scripts e da documentação. As execuções foram realizadas por Hesdras Rodrigues contra a API oficial. O sistema sob teste é a [API de eCommerce disponibilizada na disciplina](https://github.com/tiagotaq/ecommerce_performance_lab_api), iniciada separadamente. Nenhum código da API é distribuído neste repositório.
+A estratégia contempla a consulta e pesquisa de produtos, o cadastro de clientes com dados exclusivos, a autenticação, a inclusão de itens no carrinho e a criação de pedidos. Também são executados testes isolados para investigar a degradação de desempenho nos endpoints de consulta.
+
+Além da aplicação dos conceitos obrigatórios da disciplina, o objetivo é identificar violações dos objetivos de nível de serviço (SLOs), documentar os resultados de maneira reproduzível e demonstrar como a análise de desempenho pode contribuir para a melhoria contínua da qualidade do software.
+
+O sistema sob teste é a [API de eCommerce disponibilizada na disciplina](https://github.com/tiagotaq/ecommerce_performance_lab_api), iniciada localmente em uma pasta separada. O repositório concentra a estrutura de testes de performance, seus utilitários e as evidências, sem redistribuir o código da API oficial.
+
+## Desafio proposto pela disciplina
+
+O trabalho consiste em implementar um projeto de testes de performance com k6 e demonstrar a aplicação dos seguintes conceitos:
+
+1. Ramp-up e Ramp-down (stages).
+2. Think Time (sleep).
+3. Checks.
+4. Thresholds.
+5. Geração dinâmica de dados exclusivos para cadastros.
+6. Reaproveitamento de dados retornados por outras requisições, como tokens de autenticação.
+7. Variáveis de ambiente.
+8. Leitura e utilização de massa externa com SharedArray (Data Driven Test).
+9. Uso da função setup.
+10. Criação de métricas customizadas.
+11. Aplicação do modelo de carga fechado, baseado na quantidade de usuários virtuais.
+12. Aplicação do modelo de carga aberto, baseado em throughput.
+13. Modularização dos testes.
+
+Cada conceito deve estar implementado e explicado no README, com identificação do local onde foi aplicado. A [matriz de rastreabilidade](#rastreabilidade-dos-13-conceitos-obrigatórios) apresenta o atendimento a esses requisitos, com links para os trechos correspondentes do código.
+
+O enunciado permite trabalhar com uma API própria, a API de e-commerce disponibilizada pelo professor ou a API de pets utilizada na disciplina (esta última implica redução de um ponto). Neste projeto, optei pela API oficial de e-commerce para explorar também os problemas de performance propostos no desafio de bônus.
+
+### Desafio adicional — análise de SLOs
+
+O enunciado prevê um ponto adicional pela identificação e comprovação de pelo menos dois endpoints da API de e-commerce que violem um ou ambos os seguintes limites:
+
+| Indicador | SLO esperado |
+|---|---:|
+| Duração média das requisições | Até 400 ms |
+| Taxa de erros da aplicação | Até 1% |
+
+Erros provocados pelo envio de requisições inválidas não constituem evidência de falha da aplicação para fins do bônus. Por isso, o projeto distingue respostas HTTP 4xx de 5xx, utiliza checks e examina resultados por endpoint.
+
+As execuções registradas identificaram três endpoints com violações dos SLOs: listagem de produtos, pesquisa de produtos e criação de pedidos. Os valores medidos e suas evidências são apresentados na seção de [resultados](#resultados-das-execuções-de-13122026).
+
+### Entregáveis exigidos
+
+- **Repositório:** [Laboratório de Performance K6 — Hesdras](https://github.com/Hesdrasgtr/laboratorio-performance-k6-hesdras).
+- **Dashboard HTML:** relatório web de uma execução do teste, complementado pelos dashboards dos dois cenários isolados.
+- **Bônus:** documento técnico com a identificação das requisições, métricas e evidências das violações observadas.
+- **Reprodutibilidade:** instruções para instalar e iniciar a API oficial e executar os testes k6 no ambiente local.
+
+O enunciado determina ainda que, caso seja utilizada uma API própria, seu código-fonte esteja no repositório e os testes estejam organizados em `test/k6/`. Como este projeto utiliza a API oficial disponibilizada na disciplina, a API é iniciada separadamente e a estrutura dos testes está documentada nas seções seguintes.
+
+Os scripts e a documentação foram preparados com apoio de IA, e as execuções reais e a coleta das evidências foram conduzidas por Hesdras Rodrigues.
 
 ## Execução rápida
 
